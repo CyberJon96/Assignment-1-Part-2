@@ -1,6 +1,6 @@
 import axios from 'axios';
-// Change the API_URL to the correct location of the backend API before deploying the app
-const API_URL = 'https://buddhajon.pythonanywhere.com'; /* 'http://localhost:8000' http://127.0.0.1:8000/ or  'http://buddhajon.pythonanywhere.com/'*/
+// An empty base resolves API paths at the root of the frontend's origin.
+const API_URL = (process.env.VUE_APP_API_BASE_URL || '').replace(/\/+$/, '');
 
 export class APIService {
   constructor() {
@@ -10,7 +10,7 @@ export class APIService {
     return axios.get(url);
   }
     getSkillList() {
-    const url = `${API_URL}/api/skills`;
+    const url = `${API_URL}/api/skills/`;
     return axios.get(url);
   }
   addNewSkill(skill){
