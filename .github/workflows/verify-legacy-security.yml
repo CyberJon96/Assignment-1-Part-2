@@ -22,6 +22,12 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '20'
+      - name: Record baseline audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm audit --package-lock-only --json > "$RUNNER_TEMP/baseline-audit.json" || test -s "$RUNNER_TEMP/baseline-audit.json"
+          node -e 'const a=require(process.env.RUNNER_TEMP + "/baseline-audit.json"); if (!a.metadata?.vulnerabilities || a.error) process.exit(1); console.log(JSON.stringify(a.metadata.vulnerabilities))'
       - name: Generate package-manager security updates
         shell: bash
         run: |
@@ -50,4 +56,16 @@ jobs:
         run: |
           set -euo pipefail
           npm audit --json > "$RUNNER_TEMP/npm-audit.json" || test -s "$RUNNER_TEMP/npm-audit.json"
-          node -e 'const v=require(process.env.RUNNER_TEMP + "/npm-audit.json"); console.log(JSON.stringify(v.metadata?.vulnerabilities ?? v.error ?? {})); if (v.error) process.exit(1)'
+          node <<'NODE'
+          const path = process.env.RUNNER_TEMP;
+          const before = require(path + '/baseline-audit.json');
+          const after = require(path + '/npm-audit.json');
+          if (!before.metadata?.vulnerabilities || !after.metadata?.vulnerabilities || before.error || after.error) process.exit(1);
+          const ids = report => new Set(Object.values(report.vulnerabilities).flatMap(item =>
+            item.via.filter(entry => typeof entry === 'object').map(entry => String(entry.source))));
+          const existing = ids(before);
+          const added = [...ids(after)].filter(id => !existing.has(id));
+          const fixed = [...existing].filter(id => !ids(after).has(id));
+          console.log('AUDIT_COMPARISON ' + JSON.stringify({before:before.metadata.vulnerabilities,after:after.metadata.vulnerabilities,newAdvisories:added,fixedAdvisories:fixed.length}));
+          if (added.length) process.exit(1);
+          NODE
