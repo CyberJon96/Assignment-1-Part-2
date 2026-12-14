@@ -1,19 +1,12 @@
-# skills_list_fe
+# Skills List frontend
 
-## Project setup
-```
-yarn install
-```
+This Vue 3 frontend uses Vite. Use Node.js 20.19+ within major 20, or Node.js 22.12+, and npm.
 
-### Compiles and hot-reloads for development
-```
-yarn serve
+```sh
+npm ci
+npm run serve
 ```
 
-### Compiles and minifies for production
-```
-yarn build
-```
+`npm run build` creates the production site in `dist/`. `npm run preview` serves that build locally.
 
-### Customize configuration
-See [Configuration Reference](https://cli.vuejs.org/config/).
+The API base URL is set in `src/http/APIService.js`. The backend must enforce authorization for any protected skill operations; hiding controls in this frontend is not access control.
